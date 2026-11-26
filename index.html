@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DUG Zone Pick</title>
+<meta name="description" content="Zone picking plan and simulator for Drive Up &amp; Go at the Century Dr Safeway in Bend.">
+<meta name="theme-color" content="#151515">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zone Pick">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.tabs{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* VOICE   a work tool a DUG lead can hand a manager: plain words, exact numbers
+   IDEA    the backroom staging rack and the handheld: totes as units, tote labels A, C and F
+   PICTURE the tote wall: every tote in the window, filled to how full it rides; random batches beside zone pick
+   COLOUR  white or night ground, black ink; orange ambient, aqua chilled, blue frozen; green and red for change only
+   TYPE    Space Grotesk 700 for titles and figures, Inter for text
+   LAYOUT  laptop: title and finding across, two tote walls side by side, controls beside the table; phone: title, finding, walls, controls, table */
+:root{color-scheme:light;--bg:#ffffff;--panel:#f3f3f1;--ink:#151515;--ink2:#5a5a57;--line:#dcdcd8;--btn:#151515;--btnink:#ffffff;--am:#f47230;--ch:#00b894;--fz:#257de0;--mix:#a3a39f;--good:#006c10;--bad:#c42e2f;--s1:#8d8d89;--s2:#5f5f5b;--s3:#151515}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme=light])){color-scheme:dark;--bg:#121314;--panel:#1d1e20;--ink:#f1f1ee;--ink2:#a9a9a5;--line:#333437;--btn:#f1f1ee;--btnink:#121314;--am:#e76624;--ch:#00a888;--fz:#338ced;--mix:#8f8f92;--good:#53c556;--bad:#f07071;--s1:#77777a;--s2:#b4b4b0;--s3:#f1f1ee}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121314;--panel:#1d1e20;--ink:#f1f1ee;--ink2:#a9a9a5;--line:#333437;--btn:#f1f1ee;--btnink:#121314;--am:#e76624;--ch:#00a888;--fz:#338ced;--mix:#8f8f92;--good:#53c556;--bad:#f07071;--s1:#77777a;--s2:#b4b4b0;--s3:#f1f1ee}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px calc(92px + env(safe-area-inset-bottom))}
+h1,h2,.big,.fig-n b,.item,.wname,.ohead b{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h2{font-size:19px;line-height:1.25;letter-spacing:-.01em;margin:0 0 10px}
+p{margin:0 0 12px}
+.lede{color:var(--ink2);max-width:64ch}
+.hint{color:var(--ink2);font-size:14px;margin:4px 0 0}
+.note{color:var(--ink2);font-size:14px;margin:20px 0 0}
+.panel{background:var(--panel);border-radius:16px;padding:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.z-AM{--zc:var(--am)}
+.z-CH{--zc:var(--ch)}
+.z-FZ{--zc:var(--fz)}
+.z-MIX{--zc:var(--mix)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;border-radius:12px;color:var(--ink2);text-decoration:none;font-size:13px;font-weight:600;text-align:center}
+.tabs a[aria-current=page]{color:var(--ink)}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current=page] svg{stroke-width:2.4}
+.brand{display:none}
+@media (min-width:760px){.brand{display:inline-flex;align-items:center;margin-right:14px;font:700 18px/1 "Space Grotesk",Inter,system-ui,sans-serif;color:var(--ink);white-space:nowrap}.tabs{position:sticky;top:0;display:flex;gap:4px;border-top:0;border-bottom:1px solid var(--line);padding:8px max(16px,calc((100% - 1240px)/2 + 16px))}.tabs a{flex-direction:row;gap:8px;min-height:44px;padding:0 14px;font-size:15px}.tabs a[aria-current=page]{background:var(--panel)}main{padding-bottom:48px}}
+.finding{position:sticky;top:0;z-index:10;margin:0 -16px 14px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line);font-size:17px;line-height:1.35}
+@media (min-width:760px){.finding{top:61px}}
+.wallpanel{display:grid;gap:16px}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:14px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;flex:none;width:12px;height:12px;border-radius:3px;background:var(--zc)}
+.walls{display:grid;gap:22px}
+@media (min-width:760px){.walls{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}}
+.whead{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;column-gap:10px;margin-bottom:10px}
+.wname{grid-column:1/-1;font-weight:700;font-size:17px}
+.big{font-size:clamp(40px,8vw,56px);font-weight:700;line-height:1;letter-spacing:-.02em}
+.wsub{color:var(--ink2)}
+.wall{display:flex;flex-wrap:wrap;gap:4px}
+.tote{position:relative;width:16px;height:22px;border-radius:3px;overflow:hidden;background:var(--bg);border:1.5px solid var(--zc)}
+.tote i{position:absolute;left:0;right:0;bottom:0;background:var(--zc)}
+@media (min-width:1100px){.tote{width:18px;height:25px}}
+.grid2{display:grid;gap:16px;margin-top:16px}
+@media (min-width:900px){.grid2{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.set:first-child{border-top:0;padding-top:0}
+.lab{font-weight:600}
+.step{display:flex;align-items:center;gap:4px;flex:none}
+.step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 22px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.step output{min-width:4.4em;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.switch{position:relative;flex:none;width:60px;height:44px;border:0;padding:0;background:none;cursor:pointer}
+.switch::before{content:"";position:absolute;left:4px;top:6px;width:52px;height:32px;border-radius:16px;background:var(--line);transition:background .2s}
+.switch span{position:absolute;left:7px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--bg);transition:transform .2s}
+.switch[aria-checked=true]::before{background:var(--ink)}
+.switch[aria-checked=true] span{transform:translateX(20px)}
+.btn{font:600 16px/1.2 Inter,system-ui,sans-serif;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--btn);border-color:var(--btn);color:var(--btnink)}
+.btn.ghost{background:transparent}
+.btn:disabled,.step button:disabled{opacity:.35;cursor:default}
+.actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--fz);outline-offset:2px}
+.scroll{overflow-x:auto}
+.cmp{width:100%;border-collapse:collapse;font-size:15px}
+.cmp th,.cmp td{padding:9px 6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.cmp thead th{border-top:0;padding-top:0;font-size:13px;font-weight:600;color:var(--ink2)}
+.cmp tbody th,.cmp thead th:first-child{text-align:left;font-weight:500;white-space:normal}
+.cmp td{font-variant-numeric:tabular-nums}
+.cmp .zv{font-weight:700}
+.chg{font-weight:600;color:var(--ink2)}
+.chg.good{color:var(--good)}
+.chg.bad{color:var(--bad)}
+@media (max-width:600px){.cmp{font-size:13px}.cmp th,.cmp td{padding:7px 4px}}
+.pickgrid{display:grid;gap:16px;align-items:start}
+@media (min-width:900px){.pickgrid{grid-template-columns:430px minmax(0,1fr)}}
+.device{width:100%;max-width:440px;border:1px solid var(--line);border-radius:26px;overflow:hidden;background:var(--bg)}
+.dbar{display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:var(--panel)}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.seg button{font:600 14px/1.2 Inter,system-ui,sans-serif;min-height:40px;padding:0 10px;border:0;border-radius:9px;background:none;color:var(--ink2);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+select{flex:1 1 100%;font:500 16px/1.2 Inter,system-ui,sans-serif;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.dhead{padding:12px 14px;background:var(--zc);color:#0b0b0b}
+.dtitle{font-weight:700;font-size:18px}
+.fig-n{display:flex;flex-direction:column}
+.fig-n b{font-size:24px;line-height:1.1;font-weight:700}
+.fig-n span{font-size:13px}
+.dfig{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.cart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px;background:var(--panel)}
+.slot{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:10px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
+.slot.hot{box-shadow:inset 0 0 0 3px var(--zc)}
+.tb{position:relative;width:100%;height:38px;border-radius:6px;overflow:hidden;border:1.5px solid var(--zc)}
+.tb i{position:absolute;left:0;right:0;bottom:0}
+.tb .pl{background:var(--panel);background:color-mix(in srgb,var(--zc) 22%,var(--bg))}
+.tb .gt{background:var(--zc);transition:height .35s ease-out}
+.slot b{font-size:14px;font-variant-numeric:tabular-nums}
+.slot span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--ink2)}
+.stop{padding:16px 14px 4px}
+.loc{font-size:14px;font-weight:600;color:var(--ink2)}
+.item{font-size:24px;font-weight:700;line-height:1.15;margin:4px 0 6px}
+.qty{color:var(--ink2);margin-bottom:10px}
+.qty b{font-size:22px;color:var(--ink)}
+.splits,.stage{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.splits li,.stage li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--panel)}
+.splits li b{min-width:1.8em;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:3px 8px;border-radius:6px;background:var(--zc);color:#0b0b0b;font-size:13px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ctrl{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px;padding:12px 0 8px}
+.ctrl.two{grid-template-columns:1fr 1fr}
+.mark{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--ink2)}
+.prog{display:flex;align-items:center;gap:10px;padding:4px 14px 16px;font-size:14px;color:var(--ink2)}
+.bar{flex:1;height:6px;border-radius:3px;overflow:hidden;background:var(--panel)}
+.bar i{display:block;height:100%;background:var(--zc)}
+.link{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0;border:0;background:none;color:var(--ink);font:600 15px/1.2 Inter,system-ui,sans-serif;cursor:pointer;text-align:left;white-space:nowrap}
+.runs-t tr.on th,.runs-t tr.on td{background:var(--bg)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 6px}
+.figs .fig-n{padding:12px;border-radius:14px;background:var(--panel)}
+.figs .fig-n b{font-size:clamp(26px,6vw,34px)}
+.figs .fig-n span{color:var(--ink2);font-size:14px}
+.orders{display:grid;gap:8px;margin-top:12px}
+@media (min-width:900px){.orders{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.order{border-radius:14px;background:var(--panel)}
+.ohead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;width:100%;min-height:52px;padding:12px 14px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ohead b{font-size:18px}
+.muted{color:var(--ink2);font-size:14px}
+.otags{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.obody{list-style:none;margin:0;padding:0 14px 14px;display:grid;gap:10px}
+.obody li{display:flex;align-items:flex-start;gap:10px}
+.steps{margin:0 0 18px;padding-left:1.3em}
+.steps li,.list li{margin:0 0 8px}
+.list{margin:0;padding-left:1.2em}
+.cmp.plain td{white-space:normal}
+.cmp3 .v{display:block}
+.cmp3 td:last-child .v{font-weight:700}
+.cmp3 .chg{display:block;font-size:13px;white-space:normal}
+.cmp3 thead th{white-space:normal}
+.chartpanel{margin-top:16px}
+.fig{position:relative;height:320px;margin-top:6px;touch-action:pan-y}
+.fig.busy{opacity:.4}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{font:13px Inter,system-ui,sans-serif;fill:var(--ink2);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.fig .ty{text-anchor:end}
+.fig .tx,.fig .tyou{text-anchor:middle}
+.fig .el{fill:var(--ink);font-weight:600}
+.fig .g{stroke:var(--line);stroke-width:1}
+.fig polyline{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.fig .s-now{stroke:var(--s1);stroke-dasharray:7 5}
+.fig .s-smart{stroke:var(--s2)}
+.fig .s-zone{stroke:var(--s3);stroke-width:3.5}
+.fig .dot{fill:var(--panel);stroke-width:2;stroke-dasharray:none}
+.fig .you{stroke:var(--ink2);stroke-width:1;stroke-dasharray:2 4}
+.fig .rule{stroke:var(--ink);stroke-width:1}
+.tip[hidden]{display:none}
+.tip{position:absolute;z-index:2;display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13px;white-space:nowrap;pointer-events:none}
+details{margin-top:8px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.defs{margin:0}
+.defs dt{font-weight:700;margin-top:10px}
+.defs dd{margin:2px 0 0}
+.gap{margin-top:18px}
+.list a{color:var(--ink);text-underline-offset:2px}
+.plan-head{max-width:900px}
+.big-lede{font-size:clamp(18px,2.2vw,21px);line-height:1.45;max-width:62ch;margin:0 0 8px}
+.byline{color:var(--ink2);font-size:14px;margin:0 0 18px}
+.plan-top{display:grid;gap:16px;align-items:start}
+@media (min-width:900px){.plan-top{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.pbars{display:grid;gap:16px}
+.pb-group h3{font-size:15px;font-weight:600;margin:0 0 6px}
+.pb-row{display:grid;grid-template-columns:7.4em minmax(0,1fr) 4.8em;align-items:center;gap:10px;font-size:14px;padding:2px 0}
+.pb-name{color:var(--ink2)}
+.pb-track{height:14px}
+.pb-bar{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--sc)}
+.pb-val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.m-now{--sc:var(--s1)}
+.m-smart{--sc:var(--s2)}
+.m-zone{--sc:var(--s3)}
+.m-zone .pb-name,.m-zone .pb-val{color:var(--ink);font-weight:700}
+.ask{background:var(--btn);color:var(--btnink)}
+.ask .steps{padding-left:1.2em}
+.ask .actions{border-top:0;padding-top:4px}
+.ask .btn.primary{background:var(--btnink);border-color:var(--btnink);color:var(--btn)}
+.ask .hint{color:inherit;opacity:.85;min-height:1em}
+.sumtext{width:100%;min-height:230px;margin-top:6px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;resize:vertical}
+.doc{display:grid;gap:28px;margin-top:28px}
+@media (min-width:900px){.doc{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}.doc .wide{grid-column:1/-1}}
+.doc h2,.side-text h2{font-size:clamp(21px,2.4vw,25px);line-height:1.2;margin:0 0 10px}
+.plan-side{display:grid;gap:22px;align-content:start}
+.side-text p{max-width:70ch}
+.doc p{max-width:70ch}
+.plain-actions{border-top:0;padding-top:4px}
+.est-grid{display:grid;gap:8px}
+.est-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.est-row label{font-weight:600}
+.est-row input{width:7em;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px/1.2 Inter,system-ui,sans-serif}
+.est-out{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.est-out .fig-n{padding:10px;border-radius:12px;background:var(--bg)}
+.est-out .fig-n b{font-size:clamp(22px,5vw,28px)}
+.est-out .fig-n span{font-size:13px;color:var(--ink2)}
+.stack td{text-align:left;white-space:normal;vertical-align:top}
+@media (max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-top:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:13px;font-weight:600;color:var(--ink2)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="tabs" aria-label="Views">
+  <span class="brand">DUG Zone Pick</span>
+  <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg><span>Plan</span></a>
+  <a href="#compare" data-v="compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span>Compare</span></a>
+  <a href="#picker" data-v="picker"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10 6.5h4M10.5 18h3"/></svg><span>Picker</span></a>
+  <a href="#handoff" data-v="handoff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16v-4l2.2-5h12.6l2.2 5v4z"/><path d="M6.5 16v2.5M17.5 16v2.5M3.5 12h17"/></svg><span>Handoff</span></a>
+  <a href="#how" data-v="how"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span>Method</span></a>
+</nav>
+<main>
+<section id="v-plan" class="view">
+  <header class="plan-head">
+    <h1>Pick DUG orders by temperature</h1>
+    <p class="big-lede">Zone pick gives each cart one temperature and lets small orders share totes in labeled bags. <span id="plan-claim">In our model of the Century Dr store, zone pick cuts picking time <b>44%</b> and uses <b>42%</b> fewer totes than random batches.</span></p>
+    <p class="byline">Prepared by Sebastian, Drive Up &amp; Go department, Safeway #1888, 320 SW Century Dr, Bend, Oregon. November 2026. An associate’s plan, not an official Safeway or Albertsons document.</p>
+  </header>
+  <div class="plan-top">
+    <section class="panel" aria-labelledby="bars-h">
+      <h2 id="bars-h">One busy hour, <span data-p="orders">20</span> orders, three ways to pick</h2>
+      <div id="plan-bars" class="pbars"></div>
+      <p class="hint">Shorter bars win. Model run: <span data-p="scenario">20 sample orders on 6-tote carts, 40 L totes, cold limit 15 min</span>.</p>
+    </section>
+    <div class="plan-side">
+    <section class="panel ask" aria-labelledby="ask-h">
+      <h2 id="ask-h">What we ask</h2>
+      <ol class="steps">
+        <li>Share this plan with the district DUG lead and the team behind the picking app.</li>
+        <li>Run a two-week zone pick trial in our store during the two busiest pickup windows each day.</li>
+        <li>Judge the trial on items picked per hour, late orders and cold-item times.</li>
+      </ol>
+      <div class="actions"><button id="copy-sum" class="btn primary" data-act="copy">Copy summary for an email</button></div>
+      <p class="hint" id="copy-msg" aria-live="polite"></p>
+      <textarea id="sum-text" class="sumtext" readonly hidden aria-label="Summary text"></textarea>
+    </section>
+    <section class="side-text">
+      <h2>Random batches waste tote space and walking</h2>
+      <p>Our handheld puts ambient, chilled and frozen items in one batch, and every order gets its own tote for each temperature. A frozen tote with two pints of ice cream takes a whole cart spot, so a 6-tote cart rides with half-empty totes and carries one or two orders. The picker walks the whole store a second time for the next batch.</p>
+      <p>In the model, random batches fill totes to <b data-p="nowFill">46%</b> on average and need <b data-p="nowRuns">14</b> cart runs for <span data-p="orders">20</span> orders.</p>
+    </section>
+    </div>
+  </div>
+  <div class="doc">
+    <section>
+      <h2>Zone pick fixes both with five changes</h2>
+      <ol class="steps">
+        <li>Split each order into an ambient ticket, a chilled ticket and a frozen ticket.</li>
+        <li>Give each temperature its own carts, so one cart run serves many orders and a picker stays in one part of the store.</li>
+        <li>Let small orders share a tote, each order in its own labeled bag.</li>
+        <li>Cap chilled and frozen runs at <span data-p="cold">15 minutes</span> so cold items stay cold.</li>
+        <li>Keep rush orders on their own cart, and use smart batches when a window has 2 or 3 orders.</li>
+      </ol>
+    </section>
+    <section class="panel est" aria-labelledby="est-h">
+      <h2 id="est-h">What the gap could mean in a week</h2>
+      <div class="est-grid">
+        <div class="est-row"><label for="perday">Orders per day</label><input id="perday" type="number" inputmode="numeric" min="1" max="5000" step="10" value="150"></div>
+        <div class="est-row"><label for="items">Items per order</label><input id="items" type="number" inputmode="numeric" min="1" max="300" step="1" value="37"></div>
+        <div class="est-row"><label for="iph">Items per labor hour today</label><input id="iph" type="number" inputmode="numeric" min="10" max="1000" step="1" value="91"></div>
+      </div>
+      <div id="est-out" class="est-out"></div>
+      <p id="est-say"></p>
+      <p class="hint">150 orders a day sits in the middle of the store’s normal 100 to 200. Put in the store’s real basket size and pick rate if you have them: the estimate keeps those numbers and applies the model’s speed gap on top.</p>
+    </section>
+    <section class="wide">
+      <h2>Zone pick wins on time, totes and freezer space</h2>
+      <div class="scroll"><table class="cmp cmp3"><thead><tr><th scope="col">Measure</th><th scope="col">Random</th><th scope="col">Smart batch</th><th scope="col">Zone pick</th></tr></thead><tbody id="plan-body"></tbody></table></div>
+      <p>The Century Dr store runs DriveUp &amp; Go from 7 AM to 8 PM and handles about 100 to 200 orders on a normal weekday, so a busy pickup hour can hold about 20 orders. The model plans one busy hour on a map with 18 aisles and the DUG room at the front left.</p>
+      <p class="hint">Model estimates from sample orders and a made-up store map. A store trial gives the real numbers.</p>
+    </section>
+    <section>
+      <h2>Other grocers and studies point the same way</h2>
+      <ul class="list">
+        <li>A study of in-store picking for online grocery found batch and zone picking both beat picking one order at a time, with zone picking ahead once order volume gets high. <a href="https://www.emerald.com/insight/content/doi/10.1108/IJPDLM-01-2021-0018/full/html">Seghezzi, Siragusa and Mangiaracina, 2022</a></li>
+        <li>A 2024 study of grocery store picking found the biggest time savings from a hybrid of zone and batch picking. <a href="https://www.mdpi.com/2071-1050/16/10/4270">Alrasheed, 2024</a></li>
+        <li>At Walmart pickup stores, one associate picks ambient items while chilled and frozen items go to other associates. <a href="https://talkbusiness.net/2024/07/long-time-walmart-employee-now-picking-as-a-personal-shopper/">Talk Business, 2024</a></li>
+        <li>An Albertsons product manager’s batching model names the limits as 6-tote carts, 3 orders per batch and temperature-compatible picklists, and found that picking tight-deadline orders on their own cut late orders about in half. <a href="https://retailtechinnovationhub.com/home/2026/5/11/the-online-order-batching-problem-grocery-fulfilment-has-been-getting-wrong">Retail Technology Innovation Hub, 2026</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2>A two-week trial would settle the question</h2>
+      <ol class="steps">
+        <li><b>Week 1:</b> Share the plan with the district DUG lead and the picking app team, and agree on what the app can switch on.</li>
+        <li><b>Weeks 2 and 3:</b> Run zone pick in the two busiest pickup windows each day. Keep random batches for the rest of the day.</li>
+        <li><b>Track:</b> items picked per labor hour, totes per order, late orders, customer wait at the car, cold-item minutes out of the cooler, and shorts.</li>
+        <li><b>Week 4:</b> Compare the trial weeks with the two weeks before, and decide whether to expand.</li>
+      </ol>
+      <p><b>Passing bar:</b> at least 20% more items picked per labor hour, no rise in late orders, and no cold item out of the cooler longer than 15 minutes.</p>
+    </section>
+    <section class="wide">
+      <h2>Each trade-off has a fix</h2>
+      <div class="scroll"><table class="cmp stack"><thead><tr><th scope="col">Trade-off</th><th scope="col">Fix</th></tr></thead><tbody>
+        <tr><td data-l="Trade-off">Cold items ride longer on a zone cart.</td><td data-l="Fix">Cap chilled and frozen runs at 15 minutes, shop frozen last, and use insulated totes on frozen runs.</td></tr>
+        <tr><td data-l="Trade-off">An order waits for three zone runs.</td><td data-l="Fix">Start ambient runs first and time the frozen run to finish before the pickup window opens.</td></tr>
+        <tr><td data-l="Trade-off">Shared totes need bag labels.</td><td data-l="Fix">Print one label per bag. The runner pulls bags by order number at the car.</td></tr>
+        <tr><td data-l="Trade-off">Slow windows leave zone carts half full.</td><td data-l="Fix">Use smart batches when a window has 2 or 3 orders.</td></tr>
+        <tr><td data-l="Trade-off">Rush orders have tight deadlines.</td><td data-l="Fix">Pick rush orders alone. In an Albertsons batching model, holding tight-deadline orders out of batches cut late orders about in half.</td></tr>
+        <tr><td data-l="Trade-off">The picking app sets the batches.</td><td data-l="Fix">The store can’t change batching alone. The app team has to switch on temperature-only picklists, a higher order cap and bag labels.</td></tr>
+      </tbody></table></div>
+    </section>
+    <section class="wide">
+      <h2>Try the model yourself</h2>
+      <p>The Compare tab runs the same orders three ways and lets you change cart size, tote size and the cold limit. The Picker tab walks through a run on a mock handheld, and the Handoff tab shows where each order’s totes wait.</p>
+      <div class="actions plain-actions"><a class="btn" href="#compare" data-go="compare">Open Compare</a><a class="btn ghost" href="#picker" data-go="picker">Open Picker</a></div>
+    </section>
+  </div>
+  <p class="note">Sample orders and a made-up store layout. The model gives estimates, and nothing here connects to Albertsons or Safeway systems or devices.</p>
+</section>
+
+<section id="v-compare" class="view" hidden>
+  <header>
+    <h1>Three ways to pick the same orders</h1>
+    <p class="lede">One busy pickup hour at the Century Dr store, planned three ways: random batches, smart batches that fill each cart, and zone pick, where each cart shops one temperature.</p>
+  </header>
+  <p class="finding" id="finding" aria-live="polite"></p>
+  <section class="panel wallpanel" aria-labelledby="wall-h">
+    <h2 id="wall-h" class="sr">Every tote in this pickup window</h2>
+    <div class="legend"><span><i class="sw z-AM"></i>Ambient</span><span><i class="sw z-CH"></i>Chilled</span><span><i class="sw z-FZ"></i>Frozen</span><span>Each box is one tote, filled to how full the tote rides.</span></div>
+    <div class="walls" id="walls"></div>
+  </section>
+  <div class="grid2">
+    <section class="panel" aria-labelledby="ctl-h">
+      <h2 id="ctl-h">Pickup window</h2>
+      <div id="controls"></div>
+    </section>
+    <section class="panel" aria-labelledby="cmp-h">
+      <h2 id="cmp-h">Three methods, side by side</h2>
+      <div class="scroll"><table class="cmp cmp3"><thead><tr><th scope="col">Measure</th><th scope="col">Random</th><th scope="col">Smart batch</th><th scope="col">Zone pick</th></tr></thead><tbody id="cmp-body"></tbody></table></div>
+      <p class="hint">Changes compare against random batches. Random batches give every order its own tote for each temperature; smart batch and zone pick let small orders share totes in labeled bags. Cold ride counts the minutes from the shelf to the chiller or freezer.</p>
+    </section>
+  </div>
+  <section class="panel chartpanel" aria-labelledby="vol-h">
+    <h2 id="vol-h">Which method wins as orders grow</h2>
+    <p class="hint">Items picked per labor hour for each method with the settings above, averaged over 2 sample sets per point. Tap the chart to read the numbers.</p>
+    <div class="fig busy" id="chart" role="img" aria-label="Line chart of items per labor hour by orders in the pickup window"></div>
+    <details><summary>Show the numbers</summary><div class="scroll"><table class="cmp" id="vol-table"></table></div></details>
+  </section>
+  <p class="note">Sample orders and a made-up store layout. Nothing here connects to a store system.</p>
+</section>
+
+<section id="v-picker" class="view" hidden>
+  <header>
+    <h1>Picker</h1>
+    <p class="lede">Tap through a run the way a picker would on the handheld. Each tote fills as items go in.</p>
+  </header>
+  <div class="pickgrid">
+    <div id="device" class="device"></div>
+    <section class="panel" aria-labelledby="runs-h">
+      <h2 id="runs-h">Runs in this window</h2>
+      <div class="scroll"><table class="cmp runs-t"><thead><tr><th scope="col">Run</th><th scope="col">Totes</th><th scope="col">Orders</th><th scope="col">Items</th><th scope="col">Min</th><th scope="col">Cold max</th></tr></thead><tbody id="runs-body"></tbody></table></div>
+      <p class="hint">Cold max is the longest a chilled or frozen item rides the cart, in minutes.</p>
+    </section>
+  </div>
+</section>
+
+<section id="v-handoff" class="view" hidden>
+  <header>
+    <h1>Handoff</h1>
+    <p class="lede">Where each order’s totes wait when the customer pulls in. Tap an order to see each tote’s staging spot.</p>
+  </header>
+  <div id="hand"></div>
+</section>
+
+<section id="v-how" class="view" hidden>
+  <header>
+    <h1>How Zone Pick works</h1>
+    <p class="lede">Random batches put every temperature on one cart, so a frozen tote with two pints of ice cream rides the whole store with room for ten more. The model plans the same orders three ways and clocks each plan.</p>
+  </header>
+  <div class="grid2">
+    <section class="panel">
+      <h2>The three methods</h2>
+      <dl class="defs">
+        <dt>Random batches</dt>
+        <dd>Orders get shuffled onto a cart until the cart runs out of tote spots or hits the batch cap. Every order gets its own tote for each temperature. One picker shops ambient items, then chilled items, then frozen items.</dd>
+        <dt>Smart batch</dt>
+        <dd>One picker still shops every temperature, but the model chooses which orders ride together. A cart starts with the biggest order left, then takes the orders that share the most aisles with that first order. Small orders share a tote in labeled bags. A cart stops at its tote spots, the batch cap or the cold limit.</dd>
+        <dt>Zone pick</dt>
+        <dd>Each cart shops one temperature for many orders, and small orders share totes in labeled bags. Chilled and frozen carts stop taking orders once the first item picked would ride past the cold limit.</dd>
+      </dl>
+      <p class="hint">Every plan sorts the stops on each cart into a short route, then adds up walking and picking time.</p>
+      <h2 class="gap">What the research says</h2>
+      <ul class="list">
+        <li>A study of in-store picking for online grocery found batch and zone picking both beat picking one order at a time, with zone picking ahead once order volume gets high. <a href="https://www.emerald.com/insight/content/doi/10.1108/IJPDLM-01-2021-0018/full/html">Seghezzi, Siragusa and Mangiaracina, 2022</a></li>
+        <li>A 2024 study of grocery store picking found the biggest time savings from a hybrid of zone and batch picking. <a href="https://www.mdpi.com/2071-1050/16/10/4270">Alrasheed, 2024</a></li>
+        <li>At Walmart pickup stores, one associate picks ambient items while chilled and frozen items go to other associates. <a href="https://talkbusiness.net/2024/07/long-time-walmart-employee-now-picking-as-a-personal-shopper/">Talk Business, 2024</a></li>
+        <li>An Albertsons product manager’s batching model names the limits as 6-tote carts, 3 orders per batch and temperature-compatible picklists, and found that picking tight-deadline orders on their own cut late orders about in half. <a href="https://retailtechinnovationhub.com/home/2026/5/11/the-online-order-batching-problem-grocery-fulfilment-has-been-getting-wrong">Retail Technology Innovation Hub, 2026</a></li>
+      </ul>
+    </section>
+    <section class="panel">
+      <h2>Numbers the model uses</h2>
+      <div class="scroll"><table class="cmp plain"><tbody>
+        <tr><th scope="row">Walking speed with a cart</th><td>3 ft per sec</td></tr>
+        <tr><th scope="row">Find the item at a shelf stop</th><td>12 sec</td></tr>
+        <tr><th scope="row">Scan and drop into a tote, per order</th><td>5 sec</td></tr>
+        <tr><th scope="row">Each unit picked</th><td>4 sec</td></tr>
+        <tr><th scope="row">Set up a cart</th><td>90 sec</td></tr>
+        <tr><th scope="row">Label each tote</th><td>8 sec</td></tr>
+        <tr><th scope="row">Stage at each area: rack, chiller, freezer</th><td>30 sec</td></tr>
+        <tr><th scope="row">Stage each tote</th><td>10 sec</td></tr>
+      </tbody></table></div>
+      <p class="hint">Store map, modeled on the Century Dr Safeway: 18 numbered aisles with frozen in aisles 15 and 16 and beer and wine in 17 and 18, meat, seafood and dairy on the back wall, produce, deli and bakery past aisle 18, and the DUG room at the front left. Aisle contents are a best guess from a typical Safeway, not the store’s real planogram.</p>
+      <h2 class="gap">Trade-offs to weigh</h2>
+      <ul class="list">
+        <li>One chilled or frozen cart serves many orders, so cold items can ride longer. The cold limit sets the cap, and a lower cap means more cold runs.</li>
+        <li>Shared totes need clear bag labels, and the runner pulls the right bags at the car.</li>
+        <li>A zone-picked order is ready once all three of its zone runs finish, so the schedule has to line up the runs before the pickup time.</li>
+        <li>Rush orders with tight deadlines belong on their own cart. Batching a rush order risks a late order.</li>
+        <li>Cart size, tote size and staging space differ by store. Change the settings on the Compare tab to match your store.</li>
+      </ul>
+    </section>
+  </div>
+  <p class="note">Sample orders and a made-up store layout. Nothing here connects to Albertsons or Safeway systems or devices.</p>
+</section>
+</main>
+<script>
+/* DUG Zone Pick: the planning model. Pure logic with no DOM, so Node can test it. */
+(function (root) {
+  'use strict';
+
+  const ZONES = ['AM', 'CH', 'FZ'];
+  const ZONE_NAME = { AM: 'Ambient', CH: 'Chilled', FZ: 'Frozen', MIX: 'Mixed' };
+  const LETTER = { AM: 'A', CH: 'C', FZ: 'F' };
+  const STAGE = { AM: 'Ambient rack', CH: 'Chiller', FZ: 'Freezer' };
+
+  const DEFAULTS = {
+    orders: 20, cartTotes: 6, toteCap: 40, share: true, maxPerTote: 3, maxBatch: 3, coldLimitMin: 15, seed: 7,
+    walkFtPerSec: 3, stopSec: 12, lineSec: 5, unitSec: 4,
+    runSetupSec: 90, toteLabelSec: 8, stageZoneSec: 30, toteStageSec: 10
+  };
+
+  /* Seeded random numbers, so a sample set can be rebuilt. */
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(arr, rnd) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  /* Store map in feet, seen from above; y grows toward the back wall. */
+  const STORE = { frontY: 28, backY: 172, aisleTop: 36, aisleBottom: 164 };
+  function withExits(p) {
+    p.ex = p.aisle == null
+      ? [[p.x, p.y, 0]]
+      : [[p.x, STORE.frontY, Math.abs(p.y - STORE.frontY)], [p.x, STORE.backY, Math.abs(p.y - STORE.backY)]];
+    return p;
+  }
+  STORE.staging = withExits({ aisle: null, x: 14, y: 14, label: 'DUG room' });
+  const SIDE = { L: 'left', R: 'right' };
+  const aisle = (n, bay, side) => withExits({
+    aisle: n, x: 40 + (n - 1) * 12,
+    y: STORE.aisleTop + (bay - 0.5) * (STORE.aisleBottom - STORE.aisleTop) / 10,
+    label: `Aisle ${n}, bay ${bay} ${SIDE[side]}`
+  });
+  const spot = (x, y, label) => withExits({ aisle: null, x, y, label });
+  const wall = (x, label) => spot(x, 184, label);
+
+  /* Walking distance. Inside an aisle you leave by the front or the back cross-aisle. */
+  function dist(p, q) {
+    if (p.aisle != null && p.aisle === q.aisle) return Math.abs(p.y - q.y);
+    let best = Infinity;
+    for (const a of p.ex) for (const b of q.ex) {
+      const d = a[2] + b[2] + Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+
+  /* Sample catalog laid out like the Century Dr Safeway in Bend: 18 numbered aisles, DUG room at the front left,
+     meat, seafood and dairy on the back wall, produce, deli and bakery past aisle 18.
+     Aisle contents are a best guess from a typical Safeway, not the store's real planogram.
+     Each item: name, zone, shelf spot, packed liters per unit, how often orders include it. */
+  const CATALOG = [];
+  const add = (name, zone, loc, vol, pop) => { CATALOG.push({ id: CATALOG.length + 1, name, zone, loc, vol, pop }); };
+  add('Bananas, bunch', 'AM', spot(276, 44, 'Produce, table 1'), 3, 9);
+  add('Gala apples, 3 lb bag', 'AM', spot(290, 60, 'Produce, table 2'), 4, 6);
+  add('Avocados', 'AM', spot(290, 80, 'Produce, table 3'), 0.4, 6);
+  add('Lemons', 'AM', spot(304, 80, 'Produce, table 4'), 0.25, 3);
+  add('Roma tomatoes, 1 lb', 'AM', spot(304, 100, 'Produce, table 5'), 1, 5);
+  add('Russet potatoes, 5 lb bag', 'AM', spot(276, 120, 'Produce, bin 1'), 6, 5);
+  add('Yellow onions, 3 lb bag', 'AM', spot(290, 120, 'Produce, bin 2'), 3.5, 5);
+  add('Garlic', 'AM', spot(304, 120, 'Produce, bin 3'), 0.15, 3);
+  add('Strawberries, 1 lb', 'CH', spot(334, 50, 'Produce cold rack 1'), 1.5, 6);
+  add('Bagged salad mix', 'CH', spot(334, 66, 'Produce cold rack 2'), 2.5, 6);
+  add('Romaine hearts, 3 ct', 'CH', spot(334, 82, 'Produce cold rack 3'), 2, 4);
+  add('Baby carrots, 1 lb', 'CH', spot(334, 98, 'Produce cold rack 4'), 1, 4);
+  add('Red grapes, 2 lb', 'CH', spot(334, 114, 'Produce cold rack 5'), 2, 4);
+  add('Cilantro', 'CH', spot(334, 130, 'Produce cold rack 6'), 0.4, 3);
+  add('Sliced turkey', 'CH', spot(334, 156, 'Deli case 1'), 0.6, 4);
+  add('Hummus', 'CH', spot(334, 168, 'Deli case 2'), 0.4, 2);
+  add('Dinner rolls, 12 ct', 'AM', spot(290, 160, 'Bakery table'), 3, 3);
+  add('Toothpaste', 'AM', aisle(1, 3, 'L'), 0.2, 2);
+  add('Shampoo', 'AM', aisle(1, 6, 'R'), 0.5, 2);
+  add('Baby wipes', 'AM', aisle(2, 4, 'L'), 1, 2);
+  add('Paper towels, 6 roll', 'AM', aisle(3, 2, 'L'), 12, 3);
+  add('Dish soap', 'AM', aisle(3, 5, 'R'), 0.8, 3);
+  add('Laundry detergent, 92 oz', 'AM', aisle(3, 7, 'L'), 3, 2);
+  add('Trash bags, 40 ct', 'AM', aisle(3, 9, 'R'), 2, 2);
+  add('Cat food, can', 'AM', aisle(4, 4, 'R'), 0.2, 2);
+  add('Dry dog food, 4 lb', 'AM', aisle(4, 8, 'L'), 6, 1);
+  add('Sparkling water, 12 pk', 'AM', aisle(5, 3, 'L'), 6, 4);
+  add('Cola, 12 pk cans', 'AM', aisle(5, 5, 'R'), 6, 5);
+  add('Sports drink, 8 pk', 'AM', aisle(5, 8, 'L'), 5, 2);
+  add('Potato chips, party size', 'AM', aisle(6, 3, 'L'), 5, 6);
+  add('Tortilla chips', 'AM', aisle(6, 5, 'R'), 4.5, 5);
+  add('Microwave popcorn, 6 ct', 'AM', aisle(6, 9, 'R'), 1.5, 2);
+  add('Crackers', 'AM', aisle(7, 4, 'L'), 1.5, 4);
+  add('Sandwich cookies', 'AM', aisle(7, 8, 'R'), 1, 3);
+  add('Sandwich bread', 'AM', aisle(8, 2, 'L'), 3.5, 7);
+  add('Hamburger buns, 8 ct', 'AM', aisle(8, 4, 'R'), 3, 3);
+  add('Bagels, 6 ct', 'AM', aisle(8, 6, 'L'), 1.5, 2);
+  add('Cereal, family size', 'AM', aisle(9, 3, 'L'), 4.5, 6);
+  add('Oatmeal, 42 oz', 'AM', aisle(9, 5, 'R'), 2.8, 3);
+  add('Pancake mix', 'AM', aisle(9, 7, 'L'), 2, 2);
+  add('Granola bars, 12 ct', 'AM', aisle(9, 9, 'R'), 1.2, 4);
+  add('Ground coffee, 12 oz', 'AM', aisle(10, 2, 'L'), 1.2, 4);
+  add('Coffee pods, 24 ct', 'AM', aisle(10, 4, 'R'), 3.5, 3);
+  add('Tea bags, 20 ct', 'AM', aisle(10, 8, 'L'), 0.8, 2);
+  add('Flour, 5 lb', 'AM', aisle(11, 2, 'L'), 3.2, 2);
+  add('Sugar, 4 lb', 'AM', aisle(11, 3, 'R'), 2.4, 2);
+  add('Olive oil, 500 ml', 'AM', aisle(11, 6, 'L'), 0.7, 3);
+  add('Peanut butter, 16 oz', 'AM', aisle(11, 9, 'R'), 0.6, 4);
+  add('Black beans, can', 'AM', aisle(12, 3, 'L'), 0.5, 5);
+  add('Diced tomatoes, can', 'AM', aisle(12, 5, 'R'), 0.5, 4);
+  add('Chicken noodle soup, can', 'AM', aisle(12, 7, 'L'), 0.5, 4);
+  add('Tuna, can', 'AM', aisle(12, 9, 'R'), 0.2, 3);
+  add('Spaghetti, 1 lb', 'AM', aisle(13, 2, 'L'), 1.2, 5);
+  add('Pasta sauce, 24 oz', 'AM', aisle(13, 3, 'R'), 0.9, 5);
+  add('Long grain rice, 2 lb', 'AM', aisle(13, 7, 'L'), 1.4, 3);
+  add('Flour tortillas, 10 ct', 'AM', aisle(14, 2, 'R'), 1.5, 4);
+  add('Salsa, 16 oz', 'AM', aisle(14, 3, 'L'), 0.6, 3);
+  add('Ketchup', 'AM', aisle(14, 6, 'L'), 0.7, 3);
+  add('Mayonnaise, 30 oz', 'AM', aisle(14, 7, 'R'), 1, 3);
+  add('Ranch dressing', 'AM', aisle(14, 9, 'L'), 0.6, 3);
+  add('Frozen pizza', 'FZ', aisle(15, 2, 'L'), 3, 5);
+  add('Frozen burritos, 8 ct', 'FZ', aisle(15, 4, 'R'), 2, 2);
+  add('Chicken nuggets, 2 lb', 'FZ', aisle(15, 6, 'L'), 3, 3);
+  add('Frozen dinner', 'FZ', aisle(15, 8, 'R'), 0.6, 4);
+  add('Frozen waffles', 'FZ', aisle(15, 9, 'L'), 1, 2);
+  add('Ice cream, 1.5 qt', 'FZ', aisle(16, 2, 'L'), 1.8, 5);
+  add('Frozen broccoli', 'FZ', aisle(16, 5, 'R'), 1, 3);
+  add('Frozen mixed berries', 'FZ', aisle(16, 7, 'L'), 1.2, 3);
+  add('French fries, 2 lb', 'FZ', aisle(16, 9, 'R'), 2.5, 3);
+  add('Craft beer, 6 pk', 'AM', aisle(17, 4, 'L'), 5, 3);
+  add('Red wine, 750 ml', 'AM', aisle(18, 5, 'R'), 1.5, 2);
+  add('Ground beef, 1 lb', 'CH', wall(46, 'Meat case 1'), 0.8, 6);
+  add('Chicken breasts, 2 lb', 'CH', wall(58, 'Meat case 2'), 1.6, 6);
+  add('Pork chops', 'CH', wall(70, 'Meat case 3'), 1.2, 2);
+  add('Bacon, 12 oz', 'CH', wall(82, 'Meat case 4'), 0.8, 4);
+  add('Salmon fillet', 'CH', wall(100, 'Seafood case'), 0.8, 2);
+  add('Shredded cheddar', 'CH', wall(150, 'Cheese case'), 0.5, 5);
+  add('Whole milk, 1 gal', 'CH', wall(170, 'Dairy door 1'), 4.4, 8);
+  add('2% milk, half gal', 'CH', wall(178, 'Dairy door 2'), 2.2, 4);
+  add('Orange juice, 52 oz', 'CH', wall(186, 'Dairy door 3'), 1.8, 4);
+  add('Coffee creamer', 'CH', wall(194, 'Dairy door 4'), 1, 3);
+  add('Greek yogurt, 32 oz', 'CH', wall(202, 'Dairy door 5'), 1, 4);
+  add('Yogurt cups, 4 pk', 'CH', wall(210, 'Dairy door 6'), 0.6, 3);
+  add('Sour cream', 'CH', wall(218, 'Dairy door 7'), 0.5, 2);
+  add('Cream cheese', 'CH', wall(226, 'Dairy door 8'), 0.3, 2);
+  add('Butter, 1 lb', 'CH', wall(234, 'Dairy door 9'), 0.5, 4);
+  add('Large eggs, dozen', 'CH', wall(242, 'Dairy door 10'), 1.8, 7);
+
+  /* Sample orders for one pickup window: quick top-ups, weekly shops and stock-ups. */
+  function makeOrders(cfg) {
+    const rnd = rng(cfg.seed * 7919 + 17);
+    const orders = [];
+    let num = 4100 + Math.floor(rnd() * 800);
+    for (let i = 0; i < cfg.orders; i++) {
+      num += 1 + Math.floor(rnd() * 6);
+      const r = rnd();
+      const count = r < 0.25 ? 5 + Math.floor(rnd() * 8) : r < 0.8 ? 15 + Math.floor(rnd() * 21) : 36 + Math.floor(rnd() * 20);
+      const pool = CATALOG.slice();
+      let total = pool.reduce((s, it) => s + it.pop, 0);
+      const lines = [];
+      for (let k = 0; k < count && pool.length; k++) {
+        let x = rnd() * total, j = 0;
+        while (j < pool.length - 1 && (x -= pool[j].pop) > 0) j++;
+        const it = pool.splice(j, 1)[0];
+        total -= it.pop;
+        const q = rnd();
+        const qty = it.vol <= 1 ? (q < 0.55 ? 1 : q < 0.85 ? 2 : q < 0.95 ? 3 : 4) : it.vol <= 4 ? (q < 0.8 ? 1 : 2) : 1;
+        lines.push({ id: `${num}-${k + 1}`, orderId: num, item: it, zone: it.zone, qty, vol: it.vol * qty });
+      }
+      orders.push({ id: num, lines, units: lines.reduce((s, l) => s + l.qty, 0), vol: lines.reduce((s, l) => s + l.vol, 0) });
+    }
+    return orders;
+  }
+
+  /* One order's items for one zone, split into tote-sized groups: biggest first, first fit. */
+  function chunk(lines, cap) {
+    const groups = [];
+    for (const ln of lines.slice().sort((a, b) => b.vol - a.vol)) {
+      let g = groups.find(x => x.vol + ln.vol <= cap + 1e-9);
+      if (!g) { g = { lines: [], vol: 0 }; groups.push(g); }
+      g.lines.push(ln); g.vol += ln.vol;
+    }
+    return groups;
+  }
+
+  const sortTotes = ts => ts.sort((a, b) => ZONES.indexOf(a.zone) - ZONES.indexOf(b.zone) || b.vol - a.vol);
+
+  /* Put order groups into totes. With sharing on, a group (one labeled bag) joins the fullest tote that still fits it. */
+  function pack(groups, cfg, share, zone) {
+    const totes = [];
+    for (const g of groups.slice().sort((a, b) => b.vol - a.vol)) {
+      let best = null;
+      if (share) for (const t of totes) {
+        if (t.segments.length >= cfg.maxPerTote || t.vol + g.vol > cfg.toteCap + 1e-9) continue;
+        if (t.segments.some(s => s.orderId === g.orderId)) continue;
+        if (!best || t.vol > best.vol) best = t;
+      }
+      if (!best) { best = { zone, segments: [], vol: 0 }; totes.push(best); }
+      best.segments.push(g); best.vol += g.vol;
+    }
+    return sortTotes(totes);
+  }
+
+  /* One shelf stop per item on the cart, with a pick for each order that wants it. */
+  function stopsFor(totes) {
+    const map = new Map();
+    for (const t of totes) for (const seg of t.segments) for (const ln of seg.lines) {
+      let s = map.get(ln.item.id);
+      if (!s) { s = { item: ln.item, loc: ln.item.loc, zone: ln.zone, qty: 0, picks: [] }; map.set(ln.item.id, s); }
+      s.picks.push({ orderId: ln.orderId, toteId: t.id, zone: ln.zone, qty: ln.qty, vol: ln.vol });
+      s.qty += ln.qty;
+    }
+    const out = [...map.values()];
+    for (const s of out) s.picks.sort((a, b) => a.orderId - b.orderId);
+    return out;
+  }
+
+  /* Route: nearest stop next, then 2-opt swaps to undo crossings. */
+  function nearest(start, stops) {
+    const left = stops.slice(), out = [];
+    let cur = start;
+    while (left.length) {
+      let bi = 0, bd = Infinity;
+      for (let i = 0; i < left.length; i++) {
+        const d = dist(cur, left[i].loc);
+        if (d < bd) { bd = d; bi = i; }
+      }
+      cur = left[bi].loc;
+      out.push(left.splice(bi, 1)[0]);
+    }
+    return out;
+  }
+  function flip(a, i, k) { while (i < k) { const t = a[i]; a[i] = a[k]; a[k] = t; i++; k--; } }
+  function twoOpt(start, order, end) {
+    const n = order.length;
+    if (n < 3) return order;
+    const pts = [start, ...order.map(s => s.loc)];
+    if (end) pts.push(end);
+    const ord = order.slice();
+    let better = true, pass = 0;
+    while (better && pass++ < 25) {
+      better = false;
+      for (let i = 1; i < n; i++) for (let k = i + 1; k <= n; k++) {
+        const a = pts[i - 1], b = pts[i], c = pts[k], d = pts[k + 1];
+        const cur = dist(a, b) + (d ? dist(c, d) : 0);
+        const alt = dist(a, c) + (d ? dist(b, d) : 0);
+        if (alt < cur - 1e-6) { flip(pts, i, k); flip(ord, i - 1, k - 1); better = true; }
+      }
+    }
+    return ord;
+  }
+  /* Mixed carts shop ambient first, then chilled, then frozen, the kindest order for cold items. */
+  function route(stops, mixed) {
+    const home = STORE.staging;
+    if (!mixed) return twoOpt(home, nearest(home, stops), home);
+    const zs = ZONES.filter(z => stops.some(s => s.zone === z));
+    const out = [];
+    let pos = home;
+    zs.forEach((z, i) => {
+      const part = stops.filter(s => s.zone === z);
+      const ord = twoOpt(pos, nearest(pos, part), i === zs.length - 1 ? home : null);
+      out.push(...ord);
+      pos = ord[ord.length - 1].loc;
+    });
+    return out;
+  }
+
+  /* Clock a run: setup, walking, picking, the walk back, staging. Cold items ride until the cart reaches the DUG room. */
+  function timeRun(stops, toteCount, zoneCount, cfg) {
+    let t = cfg.runSetupSec + cfg.toteLabelSec * toteCount, pos = STORE.staging, walk = 0, units = 0, lines = 0;
+    for (const s of stops) {
+      const d = dist(pos, s.loc);
+      walk += d; t += d / cfg.walkFtPerSec + cfg.stopSec; pos = s.loc;
+      for (const p of s.picks) { t += cfg.lineSec + cfg.unitSec * p.qty; units += p.qty; lines++; }
+      s.at = t;
+    }
+    const back = dist(pos, STORE.staging);
+    walk += back; t += back / cfg.walkFtPerSec;
+    let coldUnits = 0, coldSum = 0, coldMax = 0;
+    for (const s of stops) if (s.zone !== 'AM') {
+      const ride = t - s.at;
+      coldUnits += s.qty; coldSum += ride * s.qty; coldMax = Math.max(coldMax, ride);
+    }
+    t += cfg.stageZoneSec * zoneCount + cfg.toteStageSec * toteCount;
+    return { walkFt: walk, sec: t, units, lines, coldUnits, coldSum, coldMax };
+  }
+
+  /* Today: shuffle the window, load whole orders onto a cart until tote spots run out. */
+  function planNow(orders, cfg) {
+    const queue = shuffle(orders.slice(), rng(cfg.seed * 104729 + 3));
+    const runs = [];
+    let cur = null;
+    for (const o of queue) {
+      const totes = [];
+      for (const z of ZONES) {
+        const ls = o.lines.filter(l => l.zone === z);
+        if (ls.length) for (const g of chunk(ls, cfg.toteCap)) totes.push({ zone: z, vol: g.vol, segments: [{ orderId: o.id, lines: g.lines, vol: g.vol }] });
+      }
+      if (!cur || cur.n >= cfg.maxBatch || cur.totes.length + totes.length > cfg.cartTotes) { cur = { zone: 'MIX', totes: [], n: 0 }; runs.push(cur); }
+      cur.totes.push(...totes);
+      cur.n++;
+    }
+    for (const r of runs) { sortTotes(r.totes); delete r.n; }
+    return finish(runs, 'now', cfg);
+  }
+
+  /* Smart batch: one picker still shops every temperature, but orders are grouped to fill the cart.
+     Seed each cart with the biggest order left, then add the order that brings the fewest new shelf areas,
+     while the totes (shared in labeled bags) fit the cart, the batch cap holds and cold items stay under the limit. */
+  const areaKey = loc => loc.aisle != null ? `a${loc.aisle}` : `s${Math.round(loc.x / 40)}-${Math.round(loc.y / 40)}`;
+  function orderInfo(o, cfg) {
+    const groups = [];
+    for (const z of ZONES) {
+      const ls = o.lines.filter(l => l.zone === z);
+      if (ls.length) for (const g of chunk(ls, cfg.toteCap)) groups.push({ orderId: o.id, zone: z, lines: g.lines, vol: g.vol });
+    }
+    return { o, groups, areas: [...new Set(o.lines.map(l => areaKey(l.item.loc)))] };
+  }
+  function packMixed(groups, cfg) {
+    const out = [];
+    for (const z of ZONES) {
+      const gz = groups.filter(g => g.zone === z);
+      if (gz.length) out.push(...pack(gz, cfg, cfg.share, z));
+    }
+    return out;
+  }
+  function planSmart(orders, cfg) {
+    const limit = cfg.coldLimitMin * 60;
+    const left = orders.map(o => orderInfo(o, cfg)).sort((a, b) => b.o.vol - a.o.vol || a.o.id - b.o.id);
+    const runs = [];
+    while (left.length) {
+      const seed = left.shift();
+      const areas = new Set(seed.areas);
+      let groups = seed.groups.slice(), count = 1;
+      while (count < cfg.maxBatch && left.length) {
+        const ranked = left.map(c => ({ c, add: c.areas.filter(a => !areas.has(a)).length }))
+          .sort((x, y) => x.add - y.add || y.c.o.vol - x.c.o.vol || x.c.o.id - y.c.o.id);
+        let pick = null, routed = 0;
+        for (const r of ranked) {
+          const next = groups.concat(r.c.groups);
+          const totes = packMixed(next, cfg);
+          if (totes.length > cfg.cartTotes) continue;
+          if (routed++ >= 6) break;
+          const zc = new Set(totes.map(t => t.zone)).size;
+          if (timeRun(route(stopsFor(totes), true), totes.length, zc, cfg).coldMax > limit) continue;
+          pick = r.c; groups = next; break;
+        }
+        if (!pick) break;
+        for (const a of pick.areas) areas.add(a);
+        left.splice(left.indexOf(pick), 1);
+        count++;
+      }
+      runs.push({ zone: 'MIX', totes: packMixed(groups, cfg) });
+    }
+    return finish(runs, 'smart', cfg);
+  }
+
+  /* Zone pick: each zone gets its own carts. Big tickets go first; each ticket joins the first cart with room.
+     Chilled and frozen carts also stop at the cold limit. */
+  function planZone(orders, cfg) {
+    const runs = [], limit = cfg.coldLimitMin * 60;
+    for (const z of ZONES) {
+      const tickets = [];
+      for (const o of orders) {
+        const ls = o.lines.filter(l => l.zone === z);
+        if (!ls.length) continue;
+        const groups = chunk(ls, cfg.toteCap).map(g => ({ orderId: o.id, lines: g.lines, vol: g.vol }));
+        tickets.push({ orderId: o.id, groups, vol: groups.reduce((s, g) => s + g.vol, 0) });
+      }
+      tickets.sort((a, b) => b.vol - a.vol || a.orderId - b.orderId);
+      const open = [];
+      for (const tk of tickets) {
+        let home = null;
+        for (const r of open) {
+          if (cfg.zoneMaxOrders && r.n >= cfg.zoneMaxOrders) continue;
+          const groups = r.groups.concat(tk.groups);
+          const totes = pack(groups, cfg, cfg.share, z);
+          if (totes.length > cfg.cartTotes) continue;
+          if (z !== 'AM' && timeRun(route(stopsFor(totes), false), totes.length, 1, cfg).coldMax > limit) continue;
+          home = r; r.groups = groups; r.n++; break;
+        }
+        if (!home) open.push({ zone: z, groups: tk.groups.slice(), n: 1 });
+      }
+      for (const r of open) { r.totes = pack(r.groups, cfg, cfg.share, z); runs.push(r); }
+    }
+    return finish(runs, 'zone', cfg);
+  }
+
+  function finish(runs, key, cfg) {
+    const mixed = key !== 'zone', count = { AM: 0, CH: 0, FZ: 0 }, perZone = {}, totes = [];
+    for (const r of runs) {
+      for (const t of r.totes) {
+        t.num = ++count[t.zone];
+        t.id = LETTER[t.zone] + String(t.num).padStart(2, '0');
+        t.cap = cfg.toteCap;
+        t.stage = `${STAGE[t.zone]}, slot ${t.num}`;
+        totes.push(t);
+      }
+      r.stops = route(stopsFor(r.totes), mixed);
+      Object.assign(r, timeRun(r.stops, r.totes.length, new Set(r.totes.map(t => t.zone)).size, cfg));
+      r.orders = [...new Set(r.totes.flatMap(t => t.segments.map(s => s.orderId)))].sort((a, b) => a - b);
+      r.num = perZone[r.zone] = (perZone[r.zone] || 0) + 1;
+      delete r.groups; delete r.n;
+    }
+    runs.forEach((r, i) => {
+      r.id = `${key}-${i}`;
+      r.of = perZone[r.zone];
+      r.short = mixed ? `Batch ${r.num}` : `${ZONE_NAME[r.zone]} ${r.num}`;
+      r.label = mixed ? `${key === 'smart' ? 'Smart batch' : 'Batch'} ${r.num} of ${r.of}` : `${ZONE_NAME[r.zone]} run ${r.num} of ${r.of}`;
+    });
+    return { key, runs, totes, stats: summarize(runs, totes, cfg) };
+  }
+
+  function summarize(runs, totes, cfg) {
+    const s = { runs: runs.length, totes: totes.length, byZone: { AM: 0, CH: 0, FZ: 0 }, vol: 0, shared: 0,
+      walkFt: 0, sec: 0, units: 0, lines: 0, stops: 0, coldUnits: 0, coldSum: 0, coldMax: 0 };
+    for (const t of totes) { s.byZone[t.zone]++; s.vol += t.vol; if (t.segments.length > 1) s.shared++; }
+    for (const r of runs) {
+      s.walkFt += r.walkFt; s.sec += r.sec; s.units += r.units; s.lines += r.lines; s.stops += r.stops.length;
+      s.coldUnits += r.coldUnits; s.coldSum += r.coldSum; s.coldMax = Math.max(s.coldMax, r.coldMax);
+    }
+    s.fill = s.totes ? s.vol / (s.totes * cfg.toteCap) : 0;
+    s.uph = s.sec ? s.units / (s.sec / 3600) : 0;
+    s.coldAvg = s.coldUnits ? s.coldSum / s.coldUnits : 0;
+    return s;
+  }
+
+  function run(input) {
+    const cfg = Object.assign({}, DEFAULTS, input);
+    const orders = makeOrders(cfg);
+    return { cfg, orders, now: planNow(orders, cfg), smart: planSmart(orders, cfg), zone: planZone(orders, cfg) };
+  }
+
+  /* Run each method across order volumes, several sample sets each, and average. */
+  const SYSTEMS = ['now', 'smart', 'zone'];
+  function sweep(input, volumes, seeds) {
+    const out = { volumes, now: [], smart: [], zone: [] };
+    for (const n of volumes) {
+      const acc = {};
+      for (const k of SYSTEMS) acc[k] = { sec: 0, units: 0, totes: 0, walkFt: 0, orders: 0 };
+      for (const seed of seeds) {
+        const r = run(Object.assign({}, input, { orders: n, seed }));
+        for (const k of SYSTEMS) {
+          const s = r[k].stats, a = acc[k];
+          a.sec += s.sec; a.units += s.units; a.totes += s.totes; a.walkFt += s.walkFt; a.orders += n;
+        }
+      }
+      for (const k of SYSTEMS) {
+        const a = acc[k];
+        out[k].push({ orders: n, uph: a.units / (a.sec / 3600), minPerOrder: a.sec / 60 / a.orders, totesPerOrder: a.totes / a.orders, ftPerOrder: a.walkFt / a.orders });
+      }
+    }
+    return out;
+  }
+
+  const api = { ZONES, ZONE_NAME, STAGE, DEFAULTS, STORE, CATALOG, SYSTEMS, dist, chunk, pack, run, sweep };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.ZoneModel = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+/* DUG Zone Pick: screens and controls. */
+(() => {
+  'use strict';
+  const M = window.ZoneModel;
+  const KEY = 'dug-zone-pick-v2';
+  const VIEWS = ['plan', 'compare', 'picker', 'handoff', 'how'];
+  const SYS = [['now', 'Random batches', 'Random'], ['smart', 'Smart batch', 'Smart batch'], ['zone', 'Zone pick', 'Zone pick']];
+  const BASE = { orders: 20, cartTotes: 6, toteCap: 40, share: true, maxPerTote: 3, maxBatch: 3, coldLimitMin: 15, seed: 7 };
+  const LIM = { orders: [4, 80, 2], cartTotes: [3, 16, 1], toteCap: [30, 60, 5], maxPerTote: [2, 5, 1], maxBatch: [2, 6, 1], coldLimitMin: [4, 30, 1] };
+  const VOLS = [2, 4, 6, 8, 12, 16, 24, 32, 44, 60];
+  const S = { cfg: { ...BASE }, view: 'plan', res: null, sweep: null, sweepKey: '', est: { perDay: 150, items: null, iph: null }, pick: { sys: 'zone', run: 0, stop: 0, marks: {} }, hand: { sys: 'zone', open: null } };
+  let lastFill = { run: null, got: {} }, sweepTimer = 0;
+
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const int = n => Math.round(n).toLocaleString('en-US');
+  const pct = x => Math.round(x * 100) + '%';
+  const mi = ft => (ft / 5280).toFixed(1) + ' mi';
+  const hrs = s => (s / 3600).toFixed(1) + ' hr';
+  const mins = s => (s / 60).toFixed(1) + ' min';
+  const plural = (n, w) => `${int(n)} ${w}${Math.round(n) === 1 ? '' : 's'}`;
+  const zoneOrder = (x, y) => M.ZONES.indexOf(x.zone) - M.ZONES.indexOf(y.zone);
+  const fig = (v, w) => `<div class="fig-n"><b>${int(v)}</b><span>${w}</span></div>`;
+
+  function clampCfg(c) {
+    const out = { ...BASE };
+    if (c && typeof c === 'object') for (const k in BASE) if (typeof c[k] === typeof BASE[k]) out[k] = c[k];
+    for (const k in LIM) { const [lo, hi] = LIM[k]; out[k] = Math.min(hi, Math.max(lo, Math.round(out[k]) || lo)); }
+    out.seed = Math.max(1, Math.round(out.seed) || 7);
+    return out;
+  }
+  function loadCfg() { try { return clampCfg(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return { ...BASE }; } }
+  function saveCfg() { try { localStorage.setItem(KEY, JSON.stringify(S.cfg)); } catch (e) { /* storage blocked: settings last for this visit */ } }
+
+  function recompute() {
+    const r = M.run(S.cfg);
+    for (const k of M.SYSTEMS) {
+      const sys = r[k];
+      sys.toteById = new Map(sys.totes.map(t => [t.id, t]));
+      sys.byOrder = new Map();
+      for (const t of sys.totes) for (const seg of t.segments) {
+        if (!sys.byOrder.has(seg.orderId)) sys.byOrder.set(seg.orderId, []);
+        sys.byOrder.get(seg.orderId).push({ t, seg });
+      }
+    }
+    S.res = r;
+  }
+
+  /* ---------- Compare ---------- */
+  const ROWS = [
+    ['Cart runs', s => s.runs, int, 'count'],
+    ['Totes', s => s.totes, int, 'count'],
+    ['Average tote fill', s => s.fill, pct, 'fill'],
+    ['Totes in the chiller', s => s.byZone.CH, int, 'count'],
+    ['Totes in the freezer', s => s.byZone.FZ, int, 'count'],
+    ['Shared totes', s => s.shared, int, 'none'],
+    ['Shelf stops', s => s.stops, int, 'count'],
+    ['Walking', s => s.walkFt, mi, 'amount'],
+    ['Picking time', s => s.sec, hrs, 'amount'],
+    ['Items per labor hour', s => s.uph, int, 'rate'],
+    ['Cold items, average ride', s => s.coldAvg, mins, 'ride'],
+    ['Cold items, longest ride', s => s.coldMax, mins, 'ride']
+  ];
+  function change(a, b, kind) {
+    if (kind === 'none') return ['', ''];
+    if (kind === 'fill') {
+      const d = Math.round((b - a) * 100);
+      return d === 0 ? ['about the same', ''] : [`${d > 0 ? '+' : '−'}${Math.abs(d)} pts`, d > 0 ? 'good' : 'bad'];
+    }
+    if (!a) return ['', ''];
+    const p = Math.round(Math.abs(b - a) / a * 100);
+    if (p === 0) return ['about the same', ''];
+    const lower = b < a;
+    const w = { count: ['fewer', 'more'], amount: ['less', 'more'], rate: ['lower', 'higher'], ride: ['shorter', 'longer'] }[kind];
+    const good = kind === 'rate' ? !lower : lower;
+    return [`${p}% ${lower ? w[0] : w[1]}`, good ? 'good' : 'bad'];
+  }
+  function wallRow(name, sys) {
+    const ts = sys.totes.slice().sort((x, y) => zoneOrder(x, y) || y.vol - x.vol);
+    const boxes = ts.map(t => {
+      const f = Math.min(100, Math.round(t.vol / t.cap * 100));
+      const who = t.segments.length > 1 ? `, ${t.segments.length} orders` : '';
+      return `<span class="tote z-${t.zone}" title="${t.id}: ${f}% full${who}"><i style="height:${f}%"></i></span>`;
+    }).join('');
+    const sum = `${int(ts.length)} totes, ${pct(sys.stats.fill)} full on average`;
+    return `<div class="wrow"><div class="whead"><span class="wname">${name}</span><span class="big">${int(ts.length)}</span><span class="wsub">totes, ${pct(sys.stats.fill)} full on average</span></div><div class="wall" role="img" aria-label="${name}: ${sum}">${boxes}</div></div>`;
+  }
+  function stepper(k, label, v, unit, hint) {
+    const [lo, hi] = LIM[k];
+    return `<div class="set"><div><span class="lab" id="l-${k}">${label}</span>${hint ? `<p class="hint">${hint}</p>` : ''}</div>
+      <div class="step" role="group" aria-labelledby="l-${k}">
+        <button id="${k}-down" data-act="step" data-k="${k}" data-d="-1" aria-label="Lower ${label.toLowerCase()}"${v <= lo ? ' disabled' : ''}>−</button>
+        <output aria-live="polite">${v}${unit}</output>
+        <button id="${k}-up" data-act="step" data-k="${k}" data-d="1" aria-label="Raise ${label.toLowerCase()}"${v >= hi ? ' disabled' : ''}>+</button>
+      </div></div>`;
+  }
+  function controlsHTML() {
+    const c = S.cfg;
+    return stepper('orders', 'Orders', c.orders, '', 'Orders due in one pickup window')
+      + stepper('cartTotes', 'Totes per cart', c.cartTotes, '', '')
+      + stepper('toteCap', 'Tote size', c.toteCap, ' L', '40 L holds about three full grocery bags')
+      + stepper('maxBatch', 'Orders per batch cart', c.maxBatch, '', 'Most orders a random or smart batch cart may carry')
+      + `<div class="set"><div><span class="lab" id="l-share">Shared totes</span><p class="hint">On smart batch and zone carts, small orders share a tote, one labeled bag per order</p></div>
+        <button id="share" class="switch" role="switch" aria-checked="${c.share}" aria-labelledby="l-share" data-act="share"><span></span></button></div>`
+      + (c.share ? stepper('maxPerTote', 'Orders per shared tote', c.maxPerTote, '', 'Each order in the tote gets its own bag') : '')
+      + stepper('coldLimitMin', 'Cold limit', c.coldLimitMin, ' min', 'Longest a chilled or frozen item may ride a smart batch or zone cart')
+      + `<div class="actions"><button id="reseed" class="btn" data-act="reseed">New sample orders</button><button id="reset" class="btn ghost" data-act="reset">Reset</button></div>`;
+  }
+  function renderCompare() {
+    const r = S.res, a = r.now.stats, c = S.cfg;
+    const cut = k => Math.round((a.sec - r[k].stats.sec) / a.sec * 100);
+    const say = p => p >= 0 ? `cuts picking time ${p}%` : `adds ${-p}% to picking time`;
+    $('finding').innerHTML = `<b>Same ${int(r.orders.length)} orders on ${c.cartTotes}-tote carts:</b> zone pick ${say(cut('zone'))} and smart batching ${say(cut('smart'))}, against random batches.`;
+    $('walls').innerHTML = SYS.map(([k, name]) => wallRow(name, r[k])).join('');
+    $('controls').innerHTML = controlsHTML();
+    $('cmp-body').innerHTML = rowsHTML(ROWS);
+    queueSweep();
+  }
+  function rowsHTML(rows) {
+    const r = S.res, a = r.now.stats;
+    return rows.map(([label, get, f, kind]) => {
+      const base = get(a);
+      return `<tr><th scope="row">${label}</th>${SYS.map(([k]) => {
+        const v = get(r[k].stats);
+        if (k === 'now') return `<td><span class="v">${f(v)}</span></td>`;
+        const [txt, cls] = change(base, v, kind);
+        return `<td><span class="v">${f(v)}</span>${txt ? `<span class="chg ${cls}">${txt}</span>` : ''}</td>`;
+      }).join('')}</tr>`;
+    }).join('');
+  }
+
+  /* ---------- Plan ---------- */
+  const BAR_ROWS = [['Picking time', s => s.sec, hrs], ['Totes used', s => s.totes, int], ['Walking', s => s.walkFt, mi], ['Totes in the freezer', s => s.byZone.FZ, int]];
+  const PLAN_ROWS = ['Picking time', 'Items per labor hour', 'Totes', 'Average tote fill', 'Totes in the freezer', 'Totes in the chiller', 'Walking', 'Cart runs', 'Cold items, longest ride'];
+  const cutPct = k => { const a = S.res.now.stats; return Math.round((a.sec - S.res[k].stats.sec) / a.sec * 100); };
+  const totePct = k => { const a = S.res.now.stats; return Math.round((a.totes - S.res[k].stats.totes) / a.totes * 100); };
+  function barsHTML() {
+    const r = S.res;
+    return BAR_ROWS.map(([label, get, f]) => {
+      const max = Math.max(...SYS.map(([k]) => get(r[k].stats))) || 1;
+      return `<div class="pb-group"><h3>${label}</h3>${SYS.map(([k, name]) => {
+        const v = get(r[k].stats);
+        return `<div class="pb-row m-${k}"><span class="pb-name">${name}</span><span class="pb-track"><i class="pb-bar" style="width:${Math.max(2, v / max * 100).toFixed(1)}%"></i></span><span class="pb-val">${f(v)}</span></div>`;
+      }).join('')}</div>`;
+    }).join('');
+  }
+  function renderPlan() {
+    const r = S.res, a = r.now.stats, c = S.cfg, zc = cutPct('zone'), zt = totePct('zone');
+    const set = (k, v) => { for (const el of document.querySelectorAll(`[data-p="${k}"]`)) el.textContent = v; };
+    $('plan-claim').innerHTML = zc > 0
+      ? `In our model of the Century Dr store, zone pick cuts picking time <b>${zc}%</b> and uses <b>${zt}%</b> fewer totes than random batches.`
+      : 'With the current settings, zone pick saves no picking time over random batches. The Compare tab shows where the time goes.';
+    set('orders', int(r.orders.length));
+    set('nowFill', pct(a.fill));
+    set('nowRuns', int(a.runs));
+    set('cold', `${c.coldLimitMin} minutes`);
+    set('scenario', `${r.orders.length} sample orders on ${c.cartTotes}-tote carts, ${c.toteCap} L totes, cold limit ${c.coldLimitMin} min`);
+    $('plan-bars').innerHTML = barsHTML();
+    $('plan-body').innerHTML = rowsHTML(PLAN_ROWS.map(l => ROWS.find(row => row[0] === l)));
+    renderEstimate();
+  }
+  function estNumbers() {
+    const r = S.res, a = r.now.stats;
+    const num = (v, lo, hi, d) => (Number.isFinite(v) && v >= lo && v <= hi ? v : d);
+    const perDay = num(S.est.perDay, 1, 5000, 150);
+    const items = S.est.items == null ? a.units / r.orders.length : num(S.est.items, 1, 300, a.units / r.orders.length);
+    const iph = S.est.iph == null ? a.uph : num(S.est.iph, 10, 1000, a.uph);
+    const nowHours = perDay * items / iph;
+    const hours = k => nowHours * a.uph / r[k].stats.uph;
+    return { perDay, items, iph, hours, week: k => (nowHours - hours(k)) * 7 };
+  }
+  function renderEstimate() {
+    const E = estNumbers();
+    const show = (id, v) => { const el = $(id); if (el && document.activeElement !== el) el.value = Math.round(v); };
+    show('perday', E.perDay); show('items', E.items); show('iph', E.iph);
+    $('est-out').innerHTML = SYS.map(([k, name]) => `<div class="fig-n"><b>${E.hours(k).toFixed(1)}</b><span>${name}, picker-hours a day</span></div>`).join('');
+    const w = k => int(Math.max(0, E.week(k)));
+    $('est-say').innerHTML = `At ${int(E.perDay)} orders a day, zone pick saves about <b>${w('zone')} picker-hours a week</b> against random batches, and smart batching saves about ${w('smart')}.`;
+  }
+  function summaryText() {
+    const r = S.res, c = S.cfg, E = estNumbers(), line = k => `${r[k].stats.totes} totes, ${hrs(r[k].stats.sec)} of picking`;
+    return [
+      'Zone pick plan for Drive Up & Go, Safeway #1888 (320 SW Century Dr, Bend)',
+      '',
+      `Model of one busy hour: ${r.orders.length} orders on ${c.cartTotes}-tote carts.`,
+      `- Random batches (how we pick today): ${line('now')}`,
+      `- Smart batch: ${line('smart')}, ${cutPct('smart')}% less picking time`,
+      `- Zone pick: ${line('zone')}, ${cutPct('zone')}% less picking time`,
+      `At ${int(E.perDay)} orders a day, zone pick could save about ${int(Math.max(0, E.week('zone')))} picker-hours a week (model estimate).`,
+      '',
+      'What we ask:',
+      '1. Share the plan with the district DUG lead and the team behind the picking app.',
+      '2. Run a two-week zone pick trial in our two busiest pickup windows each day.',
+      '3. Judge the trial on items picked per hour, late orders and cold-item times.',
+      '',
+      'The full model, with a mock picker screen, is on the DUG Zone Pick page.',
+      'Sebastian, Drive Up & Go'
+    ].join('\n');
+  }
+  function loadEst() {
+    try {
+      const e = JSON.parse(localStorage.getItem(KEY + '-est'));
+      if (e && typeof e === 'object') for (const k of ['perDay', 'items', 'iph']) if (typeof e[k] === 'number' && e[k] > 0) S.est[k] = e[k];
+    } catch (err) { /* storage blocked: defaults stay */ }
+  }
+  function saveEst() { try { localStorage.setItem(KEY + '-est', JSON.stringify(S.est)); } catch (err) { /* storage blocked */ } }
+
+  /* ---------- Volume chart ---------- */
+  const SERIES = [['now', 'Random', 's-now'], ['smart', 'Smart batch', 's-smart'], ['zone', 'Zone pick', 's-zone']];
+  function keyOf(c) { const { orders, seed, ...rest } = c; return JSON.stringify(rest); }
+  function queueSweep() {
+    const key = keyOf(S.cfg);
+    if (key === S.sweepKey && S.sweep) { drawChart(); return; }
+    clearTimeout(sweepTimer);
+    $('chart').classList.add('busy');
+    sweepTimer = setTimeout(() => {
+      const { orders, seed, ...rest } = S.cfg;
+      S.sweep = M.sweep(rest, VOLS, [1, 2]);
+      S.sweepKey = key;
+      $('chart').classList.remove('busy');
+      drawChart();
+    }, 50);
+  }
+  function chartTitle(sw) {
+    const n = sw.volumes.length, zoneAhead = i => sw.zone[i].uph >= sw.smart[i].uph;
+    let first = -1;
+    for (let i = 0; i < n; i++) {
+      let all = true;
+      for (let j = i; j < n; j++) if (!zoneAhead(j)) all = false;
+      if (all) { first = i; break; }
+    }
+    if (first === 0) return 'Zone pick wins at every order volume tested';
+    if (first < 0) return 'Smart batching wins at every order volume tested';
+    return `Smart batching wins up to ${sw.volumes[first - 1]} orders a window; zone pick wins from ${sw.volumes[first]} up`;
+  }
+  function drawChart() {
+    const box = $('chart'), sw = S.sweep;
+    if (!sw || !box) return;
+    $('vol-h').textContent = chartTitle(sw);
+    $('vol-table').innerHTML = `<thead><tr><th scope="col">Orders</th>${SERIES.map(([, n]) => `<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${sw.volumes.map((v, i) =>
+      `<tr><th scope="row">${v}</th>${SERIES.map(([k]) => `<td>${int(sw[k][i].uph)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;
+    const narrow = W < 520, m = { l: 44, r: narrow ? 104 : 130, t: 22, b: 46 };
+    const xs = sw.volumes, x0 = xs[0], x1 = xs[xs.length - 1];
+    const yMax = Math.ceil(Math.max(...SERIES.flatMap(([k]) => sw[k].map(p => p.uph))) / 50) * 50;
+    const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r);
+    const Y = v => m.t + (1 - v / yMax) * (H - m.t - m.b);
+    const yt = []; for (let v = 0; v <= yMax; v += 50) yt.push(v);
+    const xt = narrow ? [2, 12, 24, 44, 60] : xs;
+    const ends = SERIES.map(([k, name]) => { const p = sw[k][sw[k].length - 1]; return { name, v: p.uph, y: Y(p.uph) }; }).sort((p, q) => p.y - q.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 18) ends[i].y = ends[i - 1].y + 18;
+    const grid = yt.map(v => `<line class="g" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ty" x="${m.l - 8}" y="${Y(v) + 4}">${v}</text>`).join('');
+    const xl = xt.map(v => `<text class="tx" x="${X(v)}" y="${H - m.b + 20}">${v}</text>`).join('');
+    const you = S.cfg.orders >= x0 && S.cfg.orders <= x1
+      ? `<line class="you" x1="${X(S.cfg.orders)}" x2="${X(S.cfg.orders)}" y1="${m.t}" y2="${H - m.b}"/><text class="tyou" x="${X(S.cfg.orders)}" y="${m.t - 8}">${S.cfg.orders} orders</text>` : '';
+    const lines = SERIES.map(([k, , cls]) => {
+      const pts = sw[k].map(p => [X(p.orders).toFixed(1), Y(p.uph).toFixed(1)]);
+      return `<polyline class="${cls}" points="${pts.map(p => p.join(',')).join(' ')}"/>${pts.map(([x, y]) => `<circle class="dot ${cls}" cx="${x}" cy="${y}" r="3.5"/>`).join('')}`;
+    }).join('');
+    const labels = ends.map(e => `<text class="el" x="${W - m.r + 10}" y="${e.y + 4}">${e.name} ${int(e.v)}</text>`).join('');
+    box.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true">${grid}${xl}<text class="tx" x="${m.l + (W - m.l - m.r) / 2}" y="${H - 6}">Orders in the pickup window</text>${you}${lines}${labels}<line class="rule" id="rule" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/></svg><div class="tip" id="tip" hidden></div>`;
+    box.setAttribute('aria-label', `Items per labor hour at ${x1} orders: ${SERIES.map(([k, n]) => `${n} ${int(sw[k][sw[k].length - 1].uph)}`).join(', ')}`);
+    const point = e => {
+      const px = e.clientX - box.getBoundingClientRect().left;
+      let i = 0, best = Infinity;
+      xs.forEach((v, j) => { const d = Math.abs(X(v) - px); if (d < best) { best = d; i = j; } });
+      const rule = $('rule'), tip = $('tip'), x = X(xs[i]);
+      rule.setAttribute('x1', x); rule.setAttribute('x2', x); rule.setAttribute('visibility', 'visible');
+      tip.hidden = false;
+      tip.innerHTML = `<b>${xs[i]} orders</b>${SERIES.slice().reverse().map(([k, n]) => `<span>${n}: ${int(sw[k][i].uph)} items per hour</span>`).join('')}`;
+      tip.style.left = (x + 12 + tip.offsetWidth > W ? x - tip.offsetWidth - 12 : x + 12) + 'px';
+      tip.style.top = m.t + 'px';
+    };
+    box.onpointermove = point;
+    box.onpointerdown = point;
+    box.onpointerleave = () => { $('rule').setAttribute('visibility', 'hidden'); $('tip').hidden = true; };
+  }
+
+  /* ---------- Picker ---------- */
+  const curSys = () => S.res[S.pick.sys];
+  const curRun = () => { const sys = curSys(); return sys.runs[Math.min(S.pick.run, sys.runs.length - 1)]; };
+  function seg(act, val) {
+    return `<div class="seg" role="group" aria-label="Picking method">${SYS.map(([k, , short]) =>
+      `<button id="${act}-${k}" data-act="${act}" data-v="${k}" aria-pressed="${val === k}">${short}</button>`).join('')}</div>`;
+  }
+  function pickedFill(run) {
+    const got = {};
+    for (let i = 0; i < Math.min(S.pick.stop, run.stops.length); i++) {
+      if (S.pick.marks[`${run.id}:${i}`] === 'short') continue;
+      for (const p of run.stops[i].picks) got[p.toteId] = (got[p.toteId] || 0) + p.vol;
+    }
+    return got;
+  }
+  function cartHTML(run, got, before) {
+    const hot = new Set(S.pick.stop < run.stops.length ? run.stops[S.pick.stop].picks.map(p => p.toteId) : []);
+    const h = (v, cap) => Math.min(100, Math.round((v || 0) / cap * 100));
+    return `<div class="cart" role="group" aria-label="Cart with ${run.totes.length} totes">${run.totes.map(t => {
+      const who = t.segments.length > 1 ? `${t.segments.length} orders` : `#${t.segments[0].orderId}`;
+      return `<div class="slot z-${t.zone}${hot.has(t.id) ? ' hot' : ''}"><div class="tb"><i class="pl" style="height:${h(t.vol, t.cap)}%"></i><i class="gt" data-h="${h(got[t.id], t.cap)}" style="height:${h(before[t.id], t.cap)}%"></i></div><b>${t.id}</b><span>${who}</span></div>`;
+    }).join('')}</div>`;
+  }
+  function stopHTML(run, sys) {
+    const P = S.pick, s = run.stops[P.stop], mark = P.marks[`${run.id}:${P.stop}`];
+    const rows = s.picks.map(p => {
+      const t = sys.toteById.get(p.toteId);
+      return `<li><span class="tag z-${p.zone}">${p.toteId}</span><b>${p.qty}</b><span>${t && t.segments.length > 1 ? `Bag for #${p.orderId}` : `#${p.orderId}`}</span></li>`;
+    }).join('');
+    return `<div class="stop">
+      <div class="loc">${esc(s.loc.label)}</div>
+      <div class="item">${esc(s.item.name)}</div>
+      <div class="qty">Pick <b>${s.qty}</b>${s.picks.length > 1 ? ` for ${s.picks.length} orders` : ''}</div>
+      <ul class="splits">${rows}</ul>
+      ${mark ? `<p class="mark">${mark === 'ok' ? 'Picked' : 'Marked short'}</p>` : ''}
+      <div class="ctrl"><button id="pick-back" class="btn ghost" data-act="back"${P.stop === 0 ? ' disabled' : ''}>Back</button><button id="pick-short" class="btn" data-act="short">Short</button><button id="pick-ok" class="btn primary" data-act="ok">Picked</button></div>
+    </div>`;
+  }
+  function doneHTML(run, sys) {
+    const shorts = run.stops.filter((_, i) => S.pick.marks[`${run.id}:${i}`] === 'short').length;
+    const zones = M.ZONES.filter(z => run.totes.some(t => t.zone === z));
+    const more = sys.runs.indexOf(run) + 1 < sys.runs.length;
+    return `<div class="stop">
+      <div class="loc">Run done</div>
+      <div class="item">Stage ${plural(run.totes.length, 'tote')}</div>
+      ${shorts ? `<p class="hint">${plural(shorts, 'item')} marked short.</p>` : ''}
+      <ul class="stage">${zones.map(z => `<li><span class="tag z-${z}">${M.STAGE[z]}</span><span>${run.totes.filter(t => t.zone === z).map(t => t.id).join(', ')}</span></li>`).join('')}</ul>
+      <div class="ctrl two"><button id="pick-restart" class="btn ghost" data-act="restart">Start over</button>${more
+        ? '<button id="pick-next" class="btn primary" data-act="nextrun">Next run</button>'
+        : '<button id="pick-first" class="btn" data-act="first">First run</button>'}</div>
+    </div>`;
+  }
+  function renderPicker() {
+    const P = S.pick, sys = curSys(), run = curRun(), n = run.stops.length, done = P.stop >= n;
+    const got = pickedFill(run), before = lastFill.run === run.id ? lastFill.got : got;
+    const dev = $('device');
+    dev.className = `device z-${run.zone}`;
+    dev.innerHTML = `<div class="dbar">${seg('psys', P.sys)}<label class="sr" for="runsel">Run</label><select id="runsel">${sys.runs.map((r, i) =>
+        `<option value="${i}"${r === run ? ' selected' : ''}>${esc(r.label)}</option>`).join('')}</select></div>
+      <div class="dhead"><div class="dtitle">${run.zone === 'MIX' ? 'Mixed cart: all three temperatures' : `${M.ZONE_NAME[run.zone]} cart`}</div><div class="dfig">${fig(run.totes.length, 'totes')}${fig(run.orders.length, 'orders')}${fig(run.units, 'items')}${fig(run.sec / 60, 'min')}</div></div>
+      ${cartHTML(run, got, before)}
+      ${done ? doneHTML(run, sys) : stopHTML(run, sys)}
+      <div class="prog"><div class="bar"><i style="width:${Math.round(Math.min(P.stop, n) / n * 100)}%"></i></div><span>${done ? `All ${n} stops done` : `Stop ${P.stop + 1} of ${n}`}</span></div>`;
+    lastFill = { run: run.id, got };
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      for (const el of dev.querySelectorAll('.gt[data-h]')) el.style.height = el.dataset.h + '%';
+    }));
+    $('runs-h').textContent = { now: 'Random batches', smart: 'Smart batches', zone: 'Zone runs' }[P.sys] + ' in this window';
+    $('runs-body').innerHTML = sys.runs.map((r, i) => `<tr class="${r === run ? 'on' : ''}"><th scope="row"><button id="run-${i}" class="link" data-act="run" data-v="${i}"><i class="sw z-${r.zone}"></i>${esc(r.short)}</button></th><td>${r.totes.length}</td><td>${r.orders.length}</td><td>${r.units}</td><td>${Math.round(r.sec / 60)}</td><td>${r.coldUnits ? (r.coldMax / 60).toFixed(1) : '–'}</td></tr>`).join('');
+  }
+
+  /* ---------- Handoff ---------- */
+  function orderHTML(o, sys) {
+    const list = (sys.byOrder.get(o.id) || []).slice().sort((x, y) => zoneOrder(x.t, y.t) || x.t.num - y.t.num);
+    const open = S.hand.open === o.id;
+    const tags = list.map(e => `<span class="tag z-${e.t.zone}">${e.t.id}${e.t.segments.length > 1 ? ` +${e.t.segments.length - 1}` : ''}</span>`).join('');
+    const body = list.map(e => {
+      const others = e.t.segments.filter(s => s.orderId !== o.id).map(s => `#${s.orderId}`);
+      const n = e.seg.lines.reduce((m, l) => m + l.qty, 0);
+      return `<li><span class="tag z-${e.t.zone}">${e.t.id}</span><div><div>${esc(e.t.stage)}</div><p class="hint">${plural(n, 'item')} for #${o.id}${others.length ? `, sharing the tote with ${others.join(', ')}` : ''}</p></div></li>`;
+    }).join('');
+    return `<div class="order"><button id="order-${o.id}" class="ohead" data-act="order" data-v="${o.id}" aria-expanded="${open}"><b>#${o.id}</b><span class="muted">${plural(o.units, 'item')}</span><span class="otags">${tags}</span></button>${open ? `<ul class="obody">${body}</ul>` : ''}</div>`;
+  }
+  function renderHandoff() {
+    const H = S.hand, sys = S.res[H.sys], orders = S.res.orders;
+    const pulls = orders.reduce((n, o) => n + (sys.byOrder.get(o.id) || []).length, 0);
+    $('hand').innerHTML = `${seg('hsys', H.sys)}
+      <div class="figs">${fig(pulls, 'tote pulls')}${fig(sys.stats.shared, 'shared totes')}${fig(orders.length, 'orders')}</div>
+      <p class="hint">${H.sys === 'now'
+        ? 'Every tote holds one order.'
+        : 'A tag such as C03 +2 marks a shared tote: the tote also holds bags for 2 other orders. Pull the bag labeled with the order number.'}</p>
+      <div class="orders">${orders.map(o => orderHTML(o, sys)).join('')}</div>`;
+  }
+
+  /* ---------- Views and events ---------- */
+  function render() {
+    const id = document.activeElement && document.activeElement.id;
+    if (S.view === 'plan') renderPlan();
+    else if (S.view === 'compare') renderCompare();
+    else if (S.view === 'picker') renderPicker();
+    else if (S.view === 'handoff') renderHandoff();
+    if (id) { const el = $(id); if (el && el !== document.activeElement && !el.disabled) el.focus({ preventScroll: true }); }
+  }
+  function show(v) {
+    S.view = VIEWS.includes(v) ? v : 'plan';
+    for (const k of VIEWS) $('v-' + k).hidden = k !== S.view;
+    for (const a of document.querySelectorAll('.tabs a')) {
+      if (a.dataset.v === S.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    }
+    render();
+  }
+  function changed() {
+    saveCfg(); recompute();
+    S.pick.run = 0; S.pick.stop = 0; S.pick.marks = {}; S.hand.open = null;
+    render();
+  }
+  document.addEventListener('click', e => {
+    const tab = e.target.closest('.tabs a');
+    if (tab) {
+      e.preventDefault();
+      if (location.hash !== '#' + tab.dataset.v) location.hash = tab.dataset.v;
+      show(tab.dataset.v);
+      window.scrollTo(0, 0);
+      return;
+    }
+    const go = e.target.closest('[data-go]');
+    if (go) {
+      e.preventDefault();
+      if (location.hash !== '#' + go.dataset.go) location.hash = go.dataset.go;
+      show(go.dataset.go);
+      window.scrollTo(0, 0);
+      return;
+    }
+    const b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    if (b.dataset.act === 'copy') {
+      const text = summaryText(), msg = $('copy-msg'), box = $('sum-text');
+      const fallback = () => { box.hidden = false; box.value = text; box.focus(); box.select(); msg.textContent = 'Copying is blocked here. The summary below is selected, ready to copy by hand.'; };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => { msg.textContent = 'Copied. Paste the summary into an email.'; box.hidden = true; }, fallback);
+        else fallback();
+      } catch (err) { fallback(); }
+      return;
+    }
+    const P = S.pick, H = S.hand, v = b.dataset.v;
+    switch (b.dataset.act) {
+      case 'step': {
+        const k = b.dataset.k, [lo, hi, st] = LIM[k];
+        const nv = Math.min(hi, Math.max(lo, S.cfg[k] + Number(b.dataset.d) * st));
+        if (nv === S.cfg[k]) return;
+        S.cfg[k] = nv;
+        changed();
+        return;
+      }
+      case 'share': S.cfg.share = !S.cfg.share; changed(); return;
+      case 'reseed': S.cfg.seed = 1 + Math.floor(Math.random() * 9999); changed(); return;
+      case 'reset': S.cfg = { ...BASE }; S.est = { perDay: 150, items: null, iph: null }; saveEst(); changed(); return;
+      case 'psys': if (P.sys !== v) { P.sys = v; P.run = 0; P.stop = 0; P.marks = {}; } break;
+      case 'run': P.run = Number(v); P.stop = 0; break;
+      case 'ok': case 'short': {
+        const run = curRun();
+        P.marks[`${run.id}:${P.stop}`] = b.dataset.act;
+        P.stop = Math.min(P.stop + 1, run.stops.length);
+        break;
+      }
+      case 'back': P.stop = Math.max(0, P.stop - 1); break;
+      case 'restart': {
+        const run = curRun();
+        for (const k of Object.keys(P.marks)) if (k.startsWith(run.id + ':')) delete P.marks[k];
+        P.stop = 0;
+        break;
+      }
+      case 'nextrun': P.run += 1; P.stop = 0; break;
+      case 'first': P.run = 0; P.stop = 0; break;
+      case 'hsys': if (H.sys !== v) { H.sys = v; H.open = null; } break;
+      case 'order': H.open = H.open === Number(v) ? null : Number(v); break;
+      default: return;
+    }
+    render();
+    if (b.dataset.act === 'run' && $('device').getBoundingClientRect().top < 0) $('device').scrollIntoView({ block: 'start' });
+  });
+  document.addEventListener('input', e => {
+    const id = e.target.id, key = { perday: 'perDay', items: 'items', iph: 'iph' }[id];
+    if (!key) return;
+    const v = Number(e.target.value);
+    if (!Number.isFinite(v) || v <= 0) return;
+    S.est[key] = v;
+    saveEst();
+    renderEstimate();
+  });
+  document.addEventListener('change', e => {
+    if (e.target.id === 'runsel') { S.pick.run = Number(e.target.value); S.pick.stop = 0; render(); }
+  });
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+  function start(data) {
+    const d = data && typeof data === 'object' ? data : {};
+    S.cfg = d.cfg ? clampCfg(d.cfg) : loadCfg();
+    loadEst();
+    recompute();
+    if (d.pick && S.res[d.pick.sys]) {
+      const runs = S.res[d.pick.sys].runs, r = Math.min(Math.max(0, d.pick.run | 0), runs.length - 1);
+      S.pick = { sys: d.pick.sys, run: r, stop: Math.min(Math.max(0, d.pick.stop | 0), runs[r].stops.length), marks: d.pick.marks && typeof d.pick.marks === 'object' ? d.pick.marks : {} };
+    }
+    if (d.hand && S.res[d.hand.sys]) S.hand = { sys: d.hand.sys, open: typeof d.hand.open === 'number' ? d.hand.open : null };
+    if ('ResizeObserver' in window) { const chartWatch = new ResizeObserver(() => drawChart()); chartWatch.observe($('chart')); }
+    show(location.hash.slice(1));
+  }
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(() => ({ cfg: S.cfg, pick: S.pick, hand: S.hand }));
+  if (hot && hot.ready) hot.ready(start); else start(hot && hot.data ? hot.data : {});
+})();
+</script>
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });</script>
+</body>
+</html>
